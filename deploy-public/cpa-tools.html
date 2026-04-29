@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPA 工具页</title>
+  <style>
+    :root { --bg:#f4efe6; --panel:rgba(255,251,244,.94); --panel-strong:#fffdf9; --text:#241e18; --muted:#6c6358; --line:#d9ccba; --accent:#b75a24; --accent-2:#1f6159; --danger:#b23924; --shadow:0 18px 45px rgba(70,43,16,.08); }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--text); font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:radial-gradient(circle at top left,rgba(183,90,36,.16),transparent 28%),radial-gradient(circle at 85% 15%,rgba(31,97,89,.16),transparent 24%),linear-gradient(180deg,#f8f3eb 0%,#f2ece1 100%); }
+    .wrap { max-width:1180px; margin:0 auto; padding:28px 18px 40px; }
+    .hero,.card,.key-card { background:var(--panel); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); backdrop-filter:blur(6px); }
+    .hero { padding:26px 24px; margin-bottom:18px; }
+    .card { padding:20px; }
+    h1,h2,h3 { margin:0 0 12px; font-weight:700; }
+    p { margin:0 0 10px; line-height:1.7; }
+    .muted,.hint { color:var(--muted); }
+    .hint { font-size:13px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px; margin-bottom:18px; }
+    .summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:18px; }
+    .summary-item { padding:16px; border-radius:18px; background:rgba(255,255,255,.58); border:1px solid rgba(216,204,187,.9); }
+    .summary-item strong { display:block; margin-top:6px; font-size:24px; }
+    label { display:block; margin-bottom:6px; color:var(--muted); font-size:13px; }
+    input,textarea { width:100%; margin-bottom:12px; padding:12px 14px; border:1px solid #cabdaa; border-radius:14px; background:var(--panel-strong); color:var(--text); font-size:14px; }
+    textarea { resize:vertical; min-height:88px; font-family:Consolas,"SFMono-Regular",monospace; }
+    .actions,.row-actions { display:flex; flex-wrap:wrap; gap:10px; }
+    button { border:0; border-radius:999px; padding:11px 16px; font-size:14px; cursor:pointer; color:#fffaf3; background:linear-gradient(135deg,var(--accent),#d06e37); }
+    button.alt { background:linear-gradient(135deg,var(--accent-2),#3b8b84); }
+    button.ghost { color:var(--text); background:linear-gradient(135deg,#e8dfd1,#f2ebdf); }
+    button.danger { background:linear-gradient(135deg,var(--danger),#d8553d); }
+    button:disabled { opacity:.6; cursor:wait; }
+    .status-bar { display:none; margin:0 0 18px; padding:14px 16px; border-radius:16px; border:1px solid transparent; }
+    .status-bar.show { display:block; }
+    .status-bar.info { background:rgba(33,95,91,.12); border-color:rgba(33,95,91,.28); }
+    .status-bar.error { background:rgba(177,56,36,.12); border-color:rgba(177,56,36,.28); }
+    .keys { display:grid; gap:14px; }
+    .key-card { padding:18px; }
+    .key-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:14px; }
+    .key-id { margin-top:4px; font-family:Consolas,"SFMono-Regular",monospace; font-size:13px; word-break:break-all; color:var(--muted); }
+    .badge { display:inline-block; padding:4px 10px; border-radius:999px; background:rgba(31,97,89,.12); color:#235d57; font-size:12px; margin-bottom:8px; }
+    .stats { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 14px; }
+    .stat { min-width:110px; padding:12px 14px; border-radius:16px; border:1px solid rgba(216,204,187,.92); background:rgba(255,255,255,.62); }
+    .stat span { display:block; color:var(--muted); font-size:12px; }
+    .stat strong { display:block; margin-top:4px; font-size:20px; }
+    .top-paths { margin:0 0 14px; padding-left:18px; color:var(--muted); }
+    .login-panel { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+    .empty { padding:24px; text-align:center; color:var(--muted); border:1px dashed rgba(216,204,187,.9); border-radius:18px; background:rgba(255,255,255,.35); }
+    code { padding:2px 6px; border-radius:7px; background:rgba(33,95,91,.08); }
+    @media (max-width:760px){ .login-panel{grid-template-columns:1fr;} .key-head{flex-direction:column;} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>CPA 扩展工具</h1>
+      <p>这个页面是独立菜单页，不替换官方管理台。这里集中放 API Key 管理、Key 别名、使用情况和 CC Switch 一键导入。</p>
+      <p class="muted">使用情况只统计经过当前 <code>18318</code> 管理代理入口的请求。</p>
+      <div class="summary">
+        <div class="summary-item"><span class="muted">已配置 API Key</span><strong id="summaryKeyCount">-</strong></div>
+        <div class="summary-item"><span class="muted">总请求数</span><strong id="summaryTotalRequests">-</strong></div>
+        <div class="summary-item"><span class="muted">今日请求数</span><strong id="summaryTodayRequests">-</strong></div>
+      </div>
+    </section>
+
+    <div id="statusBar" class="status-bar"></div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>管理授权</h2>
+        <p class="muted">输入管理密钥后，可以读取和修改 <code>api-keys</code>，以及给每个 key 设置别名。</p>
+        <div class="login-panel">
+          <div>
+            <label for="managementToken">管理密钥</label>
+            <input id="managementToken" type="password" placeholder="Bearer token">
+          </div>
+          <div class="actions">
+            <button id="connectButton">连接工具页</button>
+            <button id="refreshButton" class="ghost">刷新</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>CC Switch 默认参数</h2>
+        <label for="providerPrefix">导入到 CC Switch 时的显示前缀</label>
+        <input id="providerPrefix" value="CPA">
+        <label for="baseUrl">客户端接入地址</label>
+        <input id="baseUrl" placeholder="http://127.0.0.1:18318">
+        <label for="claudeModel">Claude 默认模型</label>
+        <input id="claudeModel" value="claude-sonnet-4-5">
+        <label for="codexModel">Codex 默认模型</label>
+        <input id="codexModel" value="gpt-5">
+        <p class="hint" id="trackingNotice">默认使用当前页面地址；如果你想让客户端走公网入口，可以手动改成服务器地址。</p>
+      </section>
+
+      <section class="card">
+        <h2>新增 API Key</h2>
+        <label for="newKeyName">名称</label>
+        <input id="newKeyName" placeholder="例如：CCSwitch 主力机">
+        <label for="newKeyAlias">Key 别名</label>
+        <input id="newKeyAlias" placeholder="例如：laptop-main">
+        <label for="newKeyValue">自定义 API Key（可留空自动生成）</label>
+        <input id="newKeyValue" placeholder="例如：sk-cpa-...">
+        <label for="newKeyNote">备注</label>
+        <textarea id="newKeyNote" placeholder="例如：给笔记本 + CC Switch 使用"></textarea>
+        <div class="actions">
+          <button id="createKeyButton">创建 API Key</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>API Key 列表</h2>
+      <p class="muted">每个 Key 都能配置别名、备注、查看使用情况，并直接一键导入 CC Switch。</p>
+      <div id="keysContainer" class="keys">
+        <div class="empty">输入管理密钥后点击“连接工具页”开始加载。</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const state = { token: sessionStorage.getItem("cpa.managementToken") || "", dashboard: null, loading: false };
+    const managementTokenInput = document.getElementById("managementToken");
+    const connectButton = document.getElementById("connectButton");
+    const refreshButton = document.getElementById("refreshButton");
+    const createKeyButton = document.getElementById("createKeyButton");
+    const summaryKeyCount = document.getElementById("summaryKeyCount");
+    const summaryTotalRequests = document.getElementById("summaryTotalRequests");
+    const summaryTodayRequests = document.getElementById("summaryTodayRequests");
+    const keysContainer = document.getElementById("keysContainer");
+    const statusBar = document.getElementById("statusBar");
+    const baseUrlInput = document.getElementById("baseUrl");
+    const providerPrefixInput = document.getElementById("providerPrefix");
+    const claudeModelInput = document.getElementById("claudeModel");
+    const codexModelInput = document.getElementById("codexModel");
+    const trackingNotice = document.getElementById("trackingNotice");
+    managementTokenInput.value = state.token;
+
+    function setStatus(message, type = "info") { statusBar.textContent = message; statusBar.className = `status-bar show ${type}`; }
+    function clearStatus() { statusBar.className = "status-bar"; statusBar.textContent = ""; }
+    function setLoading(value) { state.loading = value; connectButton.disabled = value; refreshButton.disabled = value; createKeyButton.disabled = value; }
+    function formatNumber(value) { return new Intl.NumberFormat("zh-CN").format(Number(value || 0)); }
+    function formatTime(value) { if (!value) return "未使用"; const date = new Date(value); if (Number.isNaN(date.getTime())) return value; return date.toLocaleString("zh-CN"); }
+    function b64(value) { return btoa(unescape(encodeURIComponent(value))); }
+    function escapeHtml(value) { return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;"); }
+
+    function api(path, options = {}) {
+      const token = managementTokenInput.value.trim();
+      if (!token) throw new Error("请先输入管理密钥。");
+      sessionStorage.setItem("cpa.managementToken", token);
+      return fetch(path, { ...options, headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json", ...(options.headers || {}) } }).then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || `请求失败 (${response.status})`);
+        return data;
+      });
+    }
+
+    function currentBaseUrl() { return (baseUrlInput.value.trim() || window.location.origin).replace(/\/+$/, ""); }
+    function providerName(keyItem, suffix) { const prefix = providerPrefixInput.value.trim() || "CPA"; const identity = keyItem.alias || keyItem.name || keyItem.maskedKey; return `${prefix}-${identity}-${suffix}`.replace(/\s+/g, " ").trim(); }
+    function buildCodexLink(keyItem) {
+      const payload = { auth: { OPENAI_API_KEY: keyItem.key }, config: `[model_providers.cliproxyapi]\nname = "cliproxyapi"\nbase_url = "${currentBaseUrl()}/v1"\nwire_api = "responses"\n\n[general]\nmodel_provider = "cliproxyapi"\nmodel = "${codexModelInput.value.trim() || "gpt-5"}"\nmodel_reasoning_effort = "high"` };
+      return `ccswitch://v1/import?resource=provider&app=codex&name=${encodeURIComponent(providerName(keyItem, "Codex"))}&configFormat=json&config=${encodeURIComponent(b64(JSON.stringify(payload)))}`;
+    }
+    function buildClaudeLink(keyItem) {
+      const model = claudeModelInput.value.trim() || "claude-sonnet-4-5";
+      const payload = { env: { ANTHROPIC_BASE_URL: currentBaseUrl(), ANTHROPIC_AUTH_TOKEN: keyItem.key, ANTHROPIC_DEFAULT_SONNET_MODEL: model, ANTHROPIC_MODEL: model } };
+      return `ccswitch://v1/import?resource=provider&app=claude&name=${encodeURIComponent(providerName(keyItem, "Claude"))}&configFormat=json&config=${encodeURIComponent(b64(JSON.stringify(payload)))}`;
+    }
+    async function copyText(text, successMessage) { try { await navigator.clipboard.writeText(text); setStatus(successMessage, "info"); } catch (error) { window.prompt("请手动复制下面的内容：", text); } }
+    function openCcSwitch(link) { window.location.href = link; }
+
+    function renderSummary(dashboard) {
+      summaryKeyCount.textContent = formatNumber(dashboard.summary.keyCount);
+      summaryTotalRequests.textContent = formatNumber(dashboard.summary.totalRequests);
+      summaryTodayRequests.textContent = formatNumber(dashboard.summary.todayRequests);
+    }
+
+    function renderKeys(dashboard) {
+      if (!dashboard.items.length) { keysContainer.innerHTML = '<div class="empty">当前还没有 API Key。</div>'; return; }
+      keysContainer.innerHTML = dashboard.items.map((item) => {
+        const topPaths = item.usage.topPaths.length ? `<ol class="top-paths">${item.usage.topPaths.map((entry) => `<li><code>${escapeHtml(entry.path)}</code> · ${formatNumber(entry.count)}</li>`).join("")}</ol>` : '<p class="hint">还没有经过这个入口的请求记录。</p>';
+        return `
+          <article class="key-card" data-key="${encodeURIComponent(item.key)}">
+            <div class="key-head">
+              <div>
+                ${item.alias ? `<div class="badge">别名：${escapeHtml(item.alias)}</div>` : ""}
+                <h3>${escapeHtml(item.name)}</h3>
+                <div class="key-id">${escapeHtml(item.maskedKey)}</div>
+                <p class="muted">${escapeHtml(item.note || "暂无备注")}</p>
+              </div>
+              <div class="row-actions">
+                <button class="ghost" data-action="copy-key">复制 Key</button>
+                <button class="alt" data-action="import-claude">导入 Claude</button>
+                <button class="alt" data-action="import-codex">导入 Codex</button>
+                <button class="danger" data-action="delete-key">删除</button>
+              </div>
+            </div>
+            <div class="stats">
+              <div class="stat"><span>总请求</span><strong>${formatNumber(item.usage.totalRequests)}</strong></div>
+              <div class="stat"><span>今日请求</span><strong>${formatNumber(item.usage.todayRequests)}</strong></div>
+              <div class="stat"><span>最近使用</span><strong style="font-size:14px">${escapeHtml(formatTime(item.usage.lastUsedAt))}</strong></div>
+              <div class="stat"><span>最近状态</span><strong>${escapeHtml(item.usage.lastStatus == null ? "-" : String(item.usage.lastStatus))}</strong></div>
+            </div>
+            <label>名称</label>
+            <input data-field="name" value="${escapeHtml(item.name)}">
+            <label>Key 别名</label>
+            <input data-field="alias" value="${escapeHtml(item.alias || "")}" placeholder="例如：desktop-codex">
+            <label>备注</label>
+            <textarea data-field="note">${escapeHtml(item.note || "")}</textarea>
+            <div class="actions" style="margin-bottom:12px">
+              <button class="ghost" data-action="save-meta">保存名称 / 别名 / 备注</button>
+              <button class="ghost" data-action="copy-claude-link">复制 Claude 导入链接</button>
+              <button class="ghost" data-action="copy-codex-link">复制 Codex 导入链接</button>
+            </div>
+            <p class="hint">创建时间：${escapeHtml(formatTime(item.createdAt))}</p>
+            ${topPaths}
+          </article>`;
+      }).join("");
+    }
+
+    async function loadDashboard(showMessage = true) {
+      setLoading(true);
+      try {
+        const dashboard = await api("/__cpa_admin/api-keys", { method: "GET" });
+        state.dashboard = dashboard;
+        if (!baseUrlInput.value.trim()) baseUrlInput.value = dashboard.settings.suggestedBaseUrl || window.location.origin;
+        trackingNotice.textContent = dashboard.settings.trackingNotice || trackingNotice.textContent;
+        renderSummary(dashboard);
+        renderKeys(dashboard);
+        if (showMessage) setStatus("扩展工具页已连接。", "info"); else clearStatus();
+      } catch (error) {
+        setStatus(error.message, "error");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function createKey() {
+      setLoading(true);
+      try {
+        await api("/__cpa_admin/api-keys", { method: "POST", body: JSON.stringify({ name: document.getElementById("newKeyName").value.trim(), alias: document.getElementById("newKeyAlias").value.trim(), key: document.getElementById("newKeyValue").value.trim(), note: document.getElementById("newKeyNote").value.trim() }) });
+        document.getElementById("newKeyName").value = "";
+        document.getElementById("newKeyAlias").value = "";
+        document.getElementById("newKeyValue").value = "";
+        document.getElementById("newKeyNote").value = "";
+        await loadDashboard(false);
+        setStatus("API Key 已创建并写入配置。", "info");
+      } catch (error) {
+        setStatus(error.message, "error");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function saveMetadata(card, keyItem) {
+      const name = card.querySelector('[data-field="name"]').value.trim();
+      const alias = card.querySelector('[data-field="alias"]').value.trim();
+      const note = card.querySelector('[data-field="note"]').value.trim();
+      setLoading(true);
+      try {
+        await api(`/__cpa_admin/api-keys/${encodeURIComponent(keyItem.key)}`, { method: "PUT", body: JSON.stringify({ name, alias, note }) });
+        await loadDashboard(false);
+        setStatus("名称、别名和备注已保存。", "info");
+      } catch (error) {
+        setStatus(error.message, "error");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function deleteKey(keyItem) {
+      if (!window.confirm(`确认删除 API Key「${keyItem.name}」吗？`)) return;
+      setLoading(true);
+      try {
+        await api(`/__cpa_admin/api-keys/${encodeURIComponent(keyItem.key)}`, { method: "DELETE" });
+        await loadDashboard(false);
+        setStatus("API Key 已删除。", "info");
+      } catch (error) {
+        setStatus(error.message, "error");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    keysContainer.addEventListener("click", async (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button || !state.dashboard) return;
+      const card = event.target.closest(".key-card");
+      if (!card) return;
+      const encodedKey = card.getAttribute("data-key");
+      const keyItem = state.dashboard.items.find((item) => encodeURIComponent(item.key) === encodedKey);
+      if (!keyItem) return;
+      const action = button.getAttribute("data-action");
+      if (action === "copy-key") return copyText(keyItem.key, `已复制 ${keyItem.name} 的 API Key。`);
+      if (action === "import-claude") return openCcSwitch(buildClaudeLink(keyItem));
+      if (action === "import-codex") return openCcSwitch(buildCodexLink(keyItem));
+      if (action === "copy-claude-link") return copyText(buildClaudeLink(keyItem), `已复制 ${keyItem.name} 的 Claude 导入链接。`);
+      if (action === "copy-codex-link") return copyText(buildCodexLink(keyItem), `已复制 ${keyItem.name} 的 Codex 导入链接。`);
+      if (action === "save-meta") return saveMetadata(card, keyItem);
+      if (action === "delete-key") return deleteKey(keyItem);
+    });
+
+    connectButton.addEventListener("click", () => loadDashboard(true));
+    refreshButton.addEventListener("click", () => loadDashboard(true));
+    createKeyButton.addEventListener("click", () => createKey());
+    if (state.token) loadDashboard(false);
+  </script>
+</body>
+</html>
